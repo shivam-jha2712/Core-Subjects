@@ -46,3 +46,68 @@ order by so.order_date asc;
 Select count(*) as total_order, status
 from sales_order
 group by status;
+
+-- 6. For Orders purchasing more than 1 item, how many are still not completed.
+select count(*) as non_completed_orders_more_than_one
+from sales_order
+where quantity > 1 and lower(status) <> 'completed'; 
+
+-- 7. Find the total no of orders corresponding to each delivery status by ignoring the case in deleivery status.
+-- Status with highest number of orders should be at the top
+select lower(status) , count(*) as orders_delivery_status_sorted 
+from sales_order 
+group by lower(status)
+order by orders_delivery_status_sorted desc; 
+
+-- Or this same could be solved using the subquery -- which basically implies a query inside a query;
+select updated_status , count(*) as orders_delivery_status_sorted 
+from (select status 
+		, case when status = 'completed'
+					then 'Completed'
+				else status
+			end as updated_status
+	from sales_order) sq
+group by updated_status
+order by orders_delivery_status_sorted desc; 
+
+-- 8. Write a query to identify the total products purchased by each customer
+Select sum(quantity) as order_quantity_by_each_customer, c.name
+from sales_order so
+inner join customers c on c.id = so.customer_id
+group by c.name;
+
+-- 9. Display the total sales and average sales done each day
+Select order_date, sum(price*quantity) as total_sales_per_day, avg(price*quantity) as average_sales_each_day
+from sales_order so
+inner join products p on p.id = so.prod_id
+group by order_date
+order by order_date;
+
+-- 10. Display the customer name, employee name and 
+-- total sale amount of all orders which are either on hold or pending.
+Select c.name as customer_name, e.name as employee_name, sum(p.price*so.quantity) as total_sale_amount
+from sales_order so
+inner  join customers c on c.id = so.customer_id
+inner join employees e on e.id = so.emp_id
+inner join products p on p.id = so.prod_id
+where so.status in ('On Hold', 'Pending')
+group by c.name, e.name;
+
+-- 11. Fetch all the orders which were neither completed/pending 
+-- or were handled by the employee Abrar. 
+-- Display employee name and all details of order.
+
+Select  e.name as employee_name,so.* 
+from sales_order so
+inner join employees e on e.id = so.emp_id
+where lower(e.name) like 'abrar' or lower(status) not in ('completed', 'pending'); 
+
+
+-- 12. Fetch the orders which cost more than 2000 but did not include the macbook pro. 
+-- Print the total sale amount as well.
+
+Select so.*, (quantity*price) as total_cost
+from sales_order so
+join products p on p.id = so.prod_id
+where (quantity*price) > 2000
+and lower(p.name) not like '%macbook%';
